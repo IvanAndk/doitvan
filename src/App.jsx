@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MoonIcon, SunIcon } from './components/Icons.jsx';
 import { BottomNav } from './components/BottomNav.jsx';
 import { TransactionSheet } from './components/TransactionSheet.jsx';
+import { BalanceEditSheet } from './components/BalanceEditSheet.jsx';
 import { HomeScreen } from './screens/HomeScreen.jsx';
 import { HistoryScreen } from './screens/HistoryScreen.jsx';
 import { CalendarScreen } from './screens/CalendarScreen.jsx';
@@ -39,6 +40,7 @@ export default function App() {
   const [theme, setTheme] = useState(readInitialTheme);
   const [hideBalance, setHideBalance] = useState(readInitialHide);
   const [sheetState, setSheetState] = useState({ open: false, type: 'expense' });
+  const [editWalletId, setEditWalletId] = useState(null);
   const lastTriggerRef = useRef(null);
 
   useEffect(() => {
@@ -83,6 +85,24 @@ export default function App() {
     });
   }, []);
 
+  const openEditBalance = useCallback((wallet, triggerEl) => {
+    if (triggerEl instanceof HTMLElement) {
+      lastTriggerRef.current = triggerEl;
+    }
+    setEditWalletId(wallet.id);
+  }, []);
+
+  const closeEditBalance = useCallback(() => {
+    setEditWalletId(null);
+    requestAnimationFrame(() => {
+      lastTriggerRef.current?.focus();
+    });
+  }, []);
+
+  const editingWallet = editWalletId
+    ? finance.wallets.find((w) => w.id === editWalletId) || null
+    : null;
+
   const greetingText = greeting();
 
   return (
@@ -120,6 +140,7 @@ export default function App() {
               hidden={hideBalance}
               onToggleHide={toggleHide}
               onQuickAction={openSheet}
+              onEditWallet={openEditBalance}
             />
           )}
 
@@ -136,6 +157,7 @@ export default function App() {
               income30={finance.income30}
               expense30={finance.expense30}
               expenseByCategory={finance.expenseByCategory}
+              onResetBalances={finance.resetBalances}
               onReset={finance.resetData}
             />
           )}
@@ -150,6 +172,12 @@ export default function App() {
         wallets={finance.wallets}
         onClose={closeSheet}
         onSave={finance.addTransaction}
+      />
+
+      <BalanceEditSheet
+        wallet={editingWallet}
+        onClose={closeEditBalance}
+        onSave={finance.setWalletBalance}
       />
     </div>
   );

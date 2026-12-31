@@ -52,6 +52,21 @@ function financeReducer(state, action) {
         ),
       };
     }
+    case 'SET_BALANCE': {
+      const { walletId, balance } = action.payload;
+      return {
+        ...state,
+        wallets: state.wallets.map((w) =>
+          w.id === walletId ? { ...w, balance } : w
+        ),
+      };
+    }
+    case 'RESET_BALANCES': {
+      return {
+        ...state,
+        wallets: state.wallets.map((w) => ({ ...w, balance: 0 })),
+      };
+    }
     case 'RESET': {
       return createSeed(new Date());
     }
@@ -121,6 +136,15 @@ export function useFinance() {
     });
   };
 
+  const setWalletBalance = (walletId, balance) => {
+    dispatch({
+      type: 'SET_BALANCE',
+      payload: { walletId, balance },
+    });
+  };
+
+  const resetBalances = () => dispatch({ type: 'RESET_BALANCES' });
+
   const resetData = () => dispatch({ type: 'RESET' });
 
   return {
@@ -129,6 +153,8 @@ export function useFinance() {
     assets: state.assets,
     ...derived,
     addTransaction,
+    setWalletBalance,
+    resetBalances,
     resetData,
   };
 }

@@ -14,6 +14,7 @@ export function HomeScreen({
   hidden,
   onToggleHide,
   onQuickAction,
+  onEditWallet,
 }) {
   return (
     <div className="space-y-6">
@@ -29,7 +30,7 @@ export function HomeScreen({
 
       <QuickActions onAction={onQuickAction} />
 
-      <WalletList wallets={wallets} hidden={hidden} />
+      <WalletList wallets={wallets} hidden={hidden} onEdit={onEditWallet} />
 
       <AssetMonitor assets={assets} summary={assetsSummary} hidden={hidden} />
     </div>

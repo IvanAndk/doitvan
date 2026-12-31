@@ -6,7 +6,13 @@ const percentFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 1,
 });
 
-export function ReportScreen({ income30, expense30, expenseByCategory, onReset }) {
+export function ReportScreen({
+  income30,
+  expense30,
+  expenseByCategory,
+  onResetBalances,
+  onReset,
+}) {
   const categoryRows = useMemo(() => {
     return Object.entries(expenseByCategory)
       .map(([category, amount]) => ({
@@ -19,6 +25,16 @@ export function ReportScreen({ income30, expense30, expenseByCategory, onReset }
 
   const maxCashflow = Math.max(income30, expense30, 1);
   const net = income30 - expense30;
+
+  const handleResetBalances = () => {
+    if (
+      window.confirm(
+        'Ubah saldo semua dompet menjadi Rp 0? Riwayat transaksi dan aset tidak dihapus.'
+      )
+    ) {
+      onResetBalances();
+    }
+  };
 
   const handleReset = () => {
     if (window.confirm('Reset semua data ke data contoh awal? Transaksi yang kamu catat akan dihapus.')) {
@@ -109,18 +125,36 @@ export function ReportScreen({ income30, expense30, expenseByCategory, onReset }
         </div>
       </section>
 
-      <section className="rounded-2xl bg-surface border border-line p-4 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold text-ink">Data lokal</p>
-          <p className="text-xs text-muted mt-0.5">Kembalikan ke data contoh awal</p>
+      <section aria-label="Pengaturan data lokal" className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden">
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Nolkan semua saldo</p>
+            <p className="text-xs text-muted mt-0.5">
+              Saldo semua dompet jadi Rp 0. Riwayat tetap.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetBalances}
+            className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
+          >
+            Nolkan saldo
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
-        >
-          Reset data contoh
-        </button>
+
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Data lokal</p>
+            <p className="text-xs text-muted mt-0.5">Kembalikan ke data contoh awal</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
+          >
+            Reset data contoh
+          </button>
+        </div>
       </section>
     </div>
   );
