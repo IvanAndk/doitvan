@@ -9,8 +9,18 @@ const FILTERS = [
   { id: 'transfer', label: 'Transfer' },
 ];
 
-export function HistoryScreen({ transactions, wallets }) {
+export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
   const [filter, setFilter] = useState('all');
+
+  const handleClearHistory = () => {
+    if (
+      window.confirm(
+        'Hapus semua riwayat transaksi sehingga Pemasukan dan Pengeluaran menjadi Rp 0? Saldo dompet dan aset tidak berubah.'
+      )
+    ) {
+      onResetTransactions();
+    }
+  };
 
   const walletMap = useMemo(() => {
     const map = {};
@@ -54,10 +64,27 @@ export function HistoryScreen({ transactions, wallets }) {
         })}
       </div>
 
+      {transactions.length > 0 && (
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-muted tabular-nums">
+            {transactions.length} transaksi tercatat
+          </span>
+          <button
+            type="button"
+            onClick={handleClearHistory}
+            className="min-h-9 px-3 rounded-xl border border-line bg-surface text-xs font-semibold text-expense hover:bg-bg transition-colors cursor-pointer"
+          >
+            Kosongkan riwayat
+          </button>
+        </div>
+      )}
+
       {groups.length === 0 ? (
         <div className="rounded-2xl bg-surface border border-line p-6 text-center">
           <p className="text-sm text-muted">
-            Belum ada transaksi untuk filter ini. Catat lewat tombol +.
+            {transactions.length === 0
+              ? 'Belum ada riwayat transaksi. Catat lewat tombol +.'
+              : 'Belum ada transaksi untuk filter ini. Catat lewat tombol +.'}
           </p>
         </div>
       ) : (

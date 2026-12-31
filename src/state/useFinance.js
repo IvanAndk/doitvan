@@ -7,7 +7,7 @@ const STORAGE_KEY = 'doitvan:data:v1';
 function isValidState(data) {
   return (
     data &&
-    data.version === 1 &&
+    (data.version === 1 || data.version === 2) &&
     Array.isArray(data.wallets) &&
     Array.isArray(data.transactions) &&
     Array.isArray(data.assets)
@@ -19,12 +19,25 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (isValidState(parsed)) return parsed;
+      if (isValidState(parsed)) {
+        if (parsed.version === 1) {
+          return {
+            ...parsed,
+            version: 2,
+            transactions: [],
+          };
+        }
+        return parsed;
+      }
     }
   } catch {
     // Fall back to fresh seed when storage is unreadable or corrupted.
   }
-  return createSeed(new Date());
+  return {
+    ...createSeed(new Date()),
+    version: 2,
+    transactions: [],
+  };
 }
 
 function financeReducer(state, action) {
@@ -67,8 +80,18 @@ function financeReducer(state, action) {
         wallets: state.wallets.map((w) => ({ ...w, balance: 0 })),
       };
     }
+    case 'RESET_TRANSACTIONS': {
+      return {
+        ...state,
+        version: 2,
+        transactions: [],
+      };
+    }
     case 'RESET': {
-      return createSeed(new Date());
+      return {
+        ...createSeed(new Date()),
+        version: 2,
+      };
     }
     default:
       return state;
@@ -145,6 +168,8 @@ export function useFinance() {
 
   const resetBalances = () => dispatch({ type: 'RESET_BALANCES' });
 
+  const resetTransactions = () => dispatch({ type: 'RESET_TRANSACTIONS' });
+
   const resetData = () => dispatch({ type: 'RESET' });
 
   return {
@@ -155,6 +180,7 @@ export function useFinance() {
     addTransaction,
     setWalletBalance,
     resetBalances,
+    resetTransactions,
     resetData,
   };
 }

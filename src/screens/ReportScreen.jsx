@@ -10,6 +10,7 @@ export function ReportScreen({
   income30,
   expense30,
   expenseByCategory,
+  onResetTransactions,
   onResetBalances,
   onReset,
 }) {
@@ -25,6 +26,16 @@ export function ReportScreen({
 
   const maxCashflow = Math.max(income30, expense30, 1);
   const net = income30 - expense30;
+
+  const handleResetTransactions = () => {
+    if (
+      window.confirm(
+        'Hapus semua riwayat transaksi sehingga Pemasukan dan Pengeluaran menjadi Rp 0? Saldo dompet dan aset tidak berubah.'
+      )
+    ) {
+      onResetTransactions();
+    }
+  };
 
   const handleResetBalances = () => {
     if (
@@ -126,6 +137,24 @@ export function ReportScreen({
       </section>
 
       <section aria-label="Pengaturan data lokal" className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden">
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">
+              Nolkan pemasukan, pengeluaran &amp; riwayat
+            </p>
+            <p className="text-xs text-muted mt-0.5">
+              Hapus semua riwayat transaksi jadi Rp 0. Saldo dompet tetap.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetTransactions}
+            className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
+          >
+            Nolkan riwayat
+          </button>
+        </div>
+
         <div className="p-4 flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-ink">Nolkan semua saldo</p>

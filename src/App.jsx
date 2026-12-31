@@ -145,7 +145,11 @@ export default function App() {
           )}
 
           {activeTab === 'history' && (
-            <HistoryScreen transactions={finance.transactions} wallets={finance.wallets} />
+            <HistoryScreen
+              transactions={finance.transactions}
+              wallets={finance.wallets}
+              onResetTransactions={finance.resetTransactions}
+            />
           )}
 
           {activeTab === 'calendar' && (
@@ -157,6 +161,7 @@ export default function App() {
               income30={finance.income30}
               expense30={finance.expense30}
               expenseByCategory={finance.expenseByCategory}
+              onResetTransactions={finance.resetTransactions}
               onResetBalances={finance.resetBalances}
               onReset={finance.resetData}
             />
