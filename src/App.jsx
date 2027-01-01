@@ -3,6 +3,7 @@ import { MoonIcon, SunIcon } from './components/Icons.jsx';
 import { BottomNav } from './components/BottomNav.jsx';
 import { TransactionSheet } from './components/TransactionSheet.jsx';
 import { BalanceEditSheet } from './components/BalanceEditSheet.jsx';
+import { AddWalletSheet } from './components/AddWalletSheet.jsx';
 import { NotificationDetectSheet } from './components/NotificationDetectSheet.jsx';
 import { HomeScreen } from './screens/HomeScreen.jsx';
 import { HistoryScreen } from './screens/HistoryScreen.jsx';
@@ -56,6 +57,7 @@ export default function App() {
   const [hideBalance, setHideBalance] = useState(readInitialHide);
   const [sheetState, setSheetState] = useState({ open: false, type: 'expense' });
   const [editWalletId, setEditWalletId] = useState(null);
+  const [addWalletOpen, setAddWalletOpen] = useState(false);
   const [notifSheet, setNotifSheet] = useState({ open: false, text: '' });
   const [autoSaveNotif, setAutoSaveNotif] = useState(readInitialAutoSaveNotif);
   const [autoDetectedBanner, setAutoDetectedBanner] = useState(null);
@@ -101,6 +103,7 @@ export default function App() {
     window.history.replaceState({}, '', cleanUrl);
 
     const parsed = parseNotifications(incomingText, {
+      wallets: finance.wallets,
       fallbackWalletId: finance.wallets[0]?.id || 'bca',
       existingTransactions: finance.transactions,
     });
@@ -168,6 +171,20 @@ export default function App() {
     });
   }, []);
 
+  const openAddWallet = useCallback((triggerEl) => {
+    if (triggerEl instanceof HTMLElement) {
+      lastTriggerRef.current = triggerEl;
+    }
+    setAddWalletOpen(true);
+  }, []);
+
+  const closeAddWallet = useCallback(() => {
+    setAddWalletOpen(false);
+    requestAnimationFrame(() => {
+      lastTriggerRef.current?.focus();
+    });
+  }, []);
+
   const openNotifDetect = useCallback((initialText = '', triggerEl) => {
     if (triggerEl instanceof HTMLElement) {
       lastTriggerRef.current = triggerEl;
@@ -230,6 +247,7 @@ export default function App() {
               onToggleHide={toggleHide}
               onQuickAction={openSheet}
               onEditWallet={openEditBalance}
+              onAddWallet={openAddWallet}
               onOpenNotifDetect={openNotifDetect}
               autoDetectedBanner={autoDetectedBanner}
               onUndoAutoDetected={handleUndoAutoDetected}
@@ -274,8 +292,17 @@ export default function App() {
 
       <BalanceEditSheet
         wallet={editingWallet}
+        canDelete={finance.wallets.length > 1}
         onClose={closeEditBalance}
         onSave={finance.setWalletBalance}
+        onDelete={finance.removeWallet}
+      />
+
+      <AddWalletSheet
+        open={addWalletOpen}
+        existingWallets={finance.wallets}
+        onClose={closeAddWallet}
+        onAdd={finance.addWallet}
       />
 
       <NotificationDetectSheet

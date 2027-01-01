@@ -137,12 +137,34 @@ function financeReducer(state, action) {
       };
     }
     case 'SET_BALANCE': {
-      const { walletId, balance } = action.payload;
+      const { walletId, balance, name, kind } = action.payload;
       return {
         ...state,
         wallets: state.wallets.map((w) =>
-          w.id === walletId ? { ...w, balance } : w
+          w.id === walletId
+            ? {
+                ...w,
+                balance,
+                ...(name ? { name } : {}),
+                ...(kind ? { kind } : {}),
+              }
+            : w
         ),
+      };
+    }
+    case 'ADD_WALLET': {
+      const newWallet = action.payload;
+      return {
+        ...state,
+        wallets: [...state.wallets, newWallet],
+      };
+    }
+    case 'REMOVE_WALLET': {
+      const walletId = action.payload;
+      if (state.wallets.length <= 1) return state;
+      return {
+        ...state,
+        wallets: state.wallets.filter((w) => w.id !== walletId),
       };
     }
     case 'RESET_BALANCES': {
@@ -251,10 +273,46 @@ export function useFinance() {
     });
   };
 
-  const setWalletBalance = (walletId, balance) => {
+  const setWalletBalance = (walletId, balance, meta = {}) => {
     dispatch({
       type: 'SET_BALANCE',
-      payload: { walletId, balance },
+      payload: { walletId, balance, ...meta },
+    });
+  };
+
+  const addWallet = (walletInput) => {
+    const baseSlug =
+      String(walletInput.name || 'dompet')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'dompet';
+    const existingIds = new Set(state.wallets.map((w) => w.id));
+    let id = baseSlug;
+    let counter = 2;
+    while (existingIds.has(id)) {
+      id = `${baseSlug}-${counter}`;
+      counter += 1;
+    }
+
+    const entry = {
+      id,
+      name: walletInput.name.trim(),
+      kind: walletInput.kind || 'Bank',
+      balance: Number(walletInput.balance) || 0,
+      brand: walletInput.brand || '#0F5C4A',
+      initials: walletInput.initials || 'DM',
+    };
+    dispatch({
+      type: 'ADD_WALLET',
+      payload: entry,
+    });
+    return entry;
+  };
+
+  const removeWallet = (walletId) => {
+    dispatch({
+      type: 'REMOVE_WALLET',
+      payload: walletId,
     });
   };
 
@@ -273,6 +331,8 @@ export function useFinance() {
     addTransactions,
     removeTransactions,
     setWalletBalance,
+    addWallet,
+    removeWallet,
     resetBalances,
     resetTransactions,
     resetData,

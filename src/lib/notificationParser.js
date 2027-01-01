@@ -1,26 +1,60 @@
 import { toISODate } from './format.js';
 
-const WALLET_PATTERNS = [
-  {
-    id: 'bca',
-    regex: /\b(mybca|bca\s*mobile|klikbca|m-bca|bank\s*central\s*asia|bca)\b/i,
-  },
-  {
-    id: 'seabank',
-    regex: /\b(seabank|sea\s*bank)\b/i,
-  },
-  {
-    id: 'krom',
-    regex: /\b(krom\s*bank|krom)\b/i,
-  },
-  {
-    id: 'shopeepay',
-    regex: /\b(shopeepay|shopee\s*pay|spay)\b/i,
-  },
-];
+const BUILTIN_WALLET_ALIASES = {
+  bca: ['mybca', 'bca\\s*mobile', 'klikbca', 'm-bca', 'bank\\s*central\\s*asia', 'bca'],
+  seabank: ['seabank', 'sea\\s*bank'],
+  krom: ['krom\\s*bank', 'krom'],
+  shopeepay: ['shopeepay', 'shopee\\s*pay', 'spay'],
+  gopay: ['gopay', 'go\\s*pay', 'gojek'],
+  ovo: ['ovo'],
+  dana: ['dana'],
+  mandiri: ['livin', 'bank\\s*mandiri', 'mandiri'],
+  bri: ['brimo', 'bank\\s*bri', 'bri'],
+  bni: ['wondr', 'bank\\s*bni', 'bni'],
+  jago: ['bank\\s*jago', 'jago'],
+  blu: ['blu\\s*by\\s*bca', 'blu'],
+};
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildWalletPatterns(wallets) {
+  if (!Array.isArray(wallets) || wallets.length === 0) {
+    return [
+      { id: 'bca', kind: 'Bank', regex: /\b(mybca|bca\s*mobile|klikbca|m-bca|bank\s*central\s*asia|bca)\b/i },
+      { id: 'seabank', kind: 'Bank Digital', regex: /\b(seabank|sea\s*bank)\b/i },
+      { id: 'krom', kind: 'Bank Digital', regex: /\b(krom\s*bank|krom)\b/i },
+      { id: 'shopeepay', kind: 'E-Wallet', regex: /\b(shopeepay|shopee\s*pay|spay)\b/i },
+    ];
+  }
+
+  return wallets.map((w) => {
+    const lowerName = String(w.name || '').toLowerCase().trim();
+    const lowerId = String(w.id || '').toLowerCase().trim();
+    const tokens = new Set();
+
+    if (lowerName) {
+      tokens.add(escapeRegex(lowerName).replace(/\s+/g, '\\s*'));
+    }
+
+    for (const [key, aliases] of Object.entries(BUILTIN_WALLET_ALIASES)) {
+      if (lowerId === key || lowerName === key || lowerName.includes(key)) {
+        for (const a of aliases) tokens.add(a);
+      }
+    }
+
+    const pattern = Array.from(tokens).filter(Boolean).join('|') || escapeRegex(w.id);
+    return {
+      id: w.id,
+      kind: w.kind,
+      regex: new RegExp(`\\b(${pattern})\\b`, 'i'),
+    };
+  });
+}
 
 const APP_HEADER_LINE_REGEX =
-  /^\s*(mybca|bca\s*mobile|klikbca|bca|seabank|sea\s*bank|krom(?:\s*bank)?|shopeepay|shopee\s*pay)\b/i;
+  /^\s*(mybca|bca\s*mobile|klikbca|bca|seabank|sea\s*bank|krom(?:\s*bank)?|shopeepay|shopee\s*pay|gopay|ovo|dana|livin(?:'?\s*by\s*mandiri)?|mandiri|brimo|bri|wondr|bni|bank\s*jago|jago|blu)\b/i;
 
 const BALANCE_TAIL_LINE_REGEX =
   /^\s*(sisa\s+saldo|saldo\s+akhir|saldo\s+anda|saldo\s+tersedia|saldo\s+saat\s+ini)\b/i;
@@ -70,43 +104,49 @@ function extractTransactionAmounts(text) {
   return amounts;
 }
 
-function detectWallet(text, fallbackWalletId = 'bca') {
-  // Prefer wallet mentioned in prefix (before ':' or first line) or earliest occurrence
-  // before destination/counterparty markers ("ke <bank>", "dari <bank>", "top up <wallet>").
-  const strippedCounterparty = text.replace(
-    /\b(?:transfer\s+ke|ditransfer\s+ke|kirim\s+ke|ke\s+rekening|dari\s+rekening|top\s*up|isi\s+saldo)\s+(mybca|bca|seabank|sea\s*bank|krom|shopeepay|shopee\s*pay)\b/gi,
-    (full) => {
-      // Keep "ke rekening BCA" / "dari rekening BCA" if it refers to user's own account!
-      if (/rekening/i.test(full)) return full;
-      return ' ';
-    }
-  );
+function detectWallet(text, walletPatterns, fallbackWalletId = 'bca') {
+  const tokenUnion = walletPatterns
+    .map((w) => w.regex.source.replace(/^\\b\(|\)\\b$/g, ''))
+    .join('|');
+  const counterpartyRegex = tokenUnion
+    ? new RegExp(
+        `\\b(?:transfer\\s+ke|ditransfer\\s+ke|kirim\\s+ke|ke\\s+rekening|dari\\s+rekening|top\\s*up|isi\\s+saldo)\\s+(${tokenUnion})\\b`,
+        'gi'
+      )
+    : null;
 
-  let bestId = null;
+  const strippedCounterparty = counterpartyRegex
+    ? text.replace(counterpartyRegex, (full) => (/rekening/i.test(full) ? full : ' '))
+    : text;
+
+  let best = null;
   let bestIndex = Infinity;
 
   for (const candidate of [strippedCounterparty, text]) {
-    for (const w of WALLET_PATTERNS) {
+    for (const w of walletPatterns) {
       const m = w.regex.exec(candidate);
       if (m && m.index < bestIndex) {
         bestIndex = m.index;
-        bestId = w.id;
+        best = w;
       }
     }
-    if (bestId) {
-      return { walletId: bestId, walletDetected: true };
+    if (best) {
+      return { walletId: best.id, walletKind: best.kind, walletDetected: true };
     }
   }
 
-  return { walletId: fallbackWalletId, walletDetected: false };
+  return { walletId: fallbackWalletId, walletKind: '', walletDetected: false };
 }
 
-function detectDirection(text, walletId) {
+function detectDirection(text, walletId, walletKind = '') {
   const lower = text.toLowerCase();
+  const isEwallet =
+    walletKind === 'E-Wallet' ||
+    ['shopeepay', 'gopay', 'ovo', 'dana'].includes(walletId);
 
-  // E-wallet top-up notification coming from ShopeePay itself means balance increased.
+  // E-wallet top-up notification coming from the e-wallet itself means balance increased.
   if (
-    walletId === 'shopeepay' &&
+    isEwallet &&
     /\b(isi\s+saldo|top\s*up)\b/.test(lower) &&
     !/\b(gagal|ditolak)\b/.test(lower)
   ) {
@@ -285,13 +325,16 @@ function splitNotificationBlocks(rawText) {
 
 export function parseNotifications(rawText, options = {}) {
   const {
-    fallbackWalletId = 'bca',
+    wallets = null,
+    fallbackWalletId = wallets?.[0]?.id || 'bca',
     existingTransactions = [],
     todayISO = toISODate(new Date()),
   } = options;
 
   const trimmed = String(rawText || '').trim();
   if (!trimmed) return [];
+
+  const walletPatterns = buildWalletPatterns(wallets);
 
   // Skip failed / OTP-only notifications so failed payments or OTP codes never alter balance
   const existingKeys = new Set(
@@ -310,8 +353,12 @@ export function parseNotifications(rawText, options = {}) {
     if (amounts.length === 0) continue;
 
     const amount = amounts[0];
-    const { walletId, walletDetected } = detectWallet(block, fallbackWalletId);
-    const type = detectDirection(block, walletId);
+    const { walletId, walletKind, walletDetected } = detectWallet(
+      block,
+      walletPatterns,
+      fallbackWalletId
+    );
+    const type = detectDirection(block, walletId, walletKind);
     const category = inferCategory(block, type);
     const note = extractNote(block, type);
     const notifKey = makeFingerprint(walletId, type, amount, block);

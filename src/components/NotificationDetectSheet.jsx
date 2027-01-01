@@ -34,6 +34,7 @@ export function NotificationDetectSheet({
   const applyParsedText = (text) => {
     setRawText(text);
     const parsed = parseNotifications(text, {
+      wallets,
       fallbackWalletId: wallets[0]?.id || 'bca',
       existingTransactions,
     });
@@ -164,8 +165,8 @@ export function NotificationDetectSheet({
             <h2 id="notif-sheet-title" className="text-base font-bold text-ink">
               Deteksi Notifikasi Bank &amp; Dompet
             </h2>
-            <p className="mt-0.5 text-xs text-muted">
-              BCA, Seabank, Krom, dan Shopeepay
+            <p className="mt-0.5 text-xs text-muted truncate">
+              {wallets.map((w) => w.name).join(', ')}
             </p>
           </div>
           <button

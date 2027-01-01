@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { XIcon } from './Icons.jsx';
+import { WALLET_KINDS } from './AddWalletSheet.jsx';
 import { formatInputDigits, formatRupiah, parseRupiahInput } from '../lib/format.js';
 
-export function BalanceEditSheet({ wallet, onClose, onSave }) {
+export function BalanceEditSheet({ wallet, canDelete, onClose, onSave, onDelete }) {
   const [amountRaw, setAmountRaw] = useState('');
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState('Bank');
   const [error, setError] = useState('');
   const amountRef = useRef(null);
 
   useEffect(() => {
     if (!wallet) return;
     setAmountRaw(formatInputDigits(String(wallet.balance)));
+    setName(wallet.name);
+    setKind(wallet.kind || 'Bank');
     setError('');
 
     const frame = requestAnimationFrame(() => {
@@ -46,15 +51,35 @@ export function BalanceEditSheet({ wallet, onClose, onSave }) {
     amountRef.current?.focus();
   };
 
+  const handleDelete = () => {
+    if (!canDelete) return;
+    if (
+      window.confirm(
+        `Hapus dompet ${wallet.name}? Riwayat transaksi lama yang terkait tetap tersimpan.`
+      )
+    ) {
+      onDelete(wallet.id);
+      onClose();
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setError('Nama dompet tidak boleh kosong.');
+      return;
+    }
     if (amountRaw === '') {
       setError('Isi saldo, boleh Rp 0.');
       amountRef.current?.focus();
       return;
     }
 
-    onSave(wallet.id, parseRupiahInput(amountRaw));
+    onSave(wallet.id, parseRupiahInput(amountRaw), {
+      name: trimmedName,
+      kind,
+    });
     onClose();
   };
 
@@ -74,7 +99,7 @@ export function BalanceEditSheet({ wallet, onClose, onSave }) {
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
             <h2 id="balance-edit-title" className="text-base font-bold text-ink">
-              Ubah Saldo {wallet.name}
+              Atur {wallet.name}
             </h2>
             <p className="mt-0.5 text-xs text-muted tabular-nums">
               Saldo saat ini: {formatRupiah(wallet.balance)}
@@ -114,6 +139,42 @@ export function BalanceEditSheet({ wallet, onClose, onSave }) {
             </p>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="edit-wallet-name" className="block text-xs font-semibold text-muted mb-1.5">
+                Nama
+              </label>
+              <input
+                id="edit-wallet-name"
+                type="text"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (error) setError('');
+                }}
+                className="w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm font-medium text-ink focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="edit-wallet-kind" className="block text-xs font-semibold text-muted mb-1.5">
+                Jenis akun
+              </label>
+              <select
+                id="edit-wallet-kind"
+                value={kind}
+                onChange={(e) => setKind(e.target.value)}
+                className="w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm font-medium text-ink focus:outline-none focus:border-accent"
+              >
+                {WALLET_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           {error && (
             <p role="alert" className="text-xs font-semibold text-expense">
               {error}
@@ -135,6 +196,18 @@ export function BalanceEditSheet({ wallet, onClose, onSave }) {
               Simpan
             </button>
           </div>
+
+          {canDelete && (
+            <div className="pt-2 border-t border-line flex justify-center">
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="min-h-9 px-3 rounded-lg text-xs font-semibold text-expense hover:bg-bg transition-colors cursor-pointer"
+              >
+                Hapus dompet {wallet.name}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

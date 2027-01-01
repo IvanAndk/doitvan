@@ -17,6 +17,7 @@ export function HomeScreen({
   onToggleHide,
   onQuickAction,
   onEditWallet,
+  onAddWallet,
   onOpenNotifDetect,
   autoDetectedBanner,
   onUndoAutoDetected,
@@ -97,7 +98,12 @@ export function HomeScreen({
         </button>
       </div>
 
-      <WalletList wallets={wallets} hidden={hidden} onEdit={onEditWallet} />
+      <WalletList
+        wallets={wallets}
+        hidden={hidden}
+        onEdit={onEditWallet}
+        onAdd={onAddWallet}
+      />
 
       <AssetMonitor assets={assets} summary={assetsSummary} hidden={hidden} />
     </div>
