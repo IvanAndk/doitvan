@@ -40,29 +40,100 @@ function loadState() {
   };
 }
 
+function applyTransactions(state, txList) {
+  if (!Array.isArray(txList) || txList.length === 0) return state;
+  let wallets = state.wallets.map((w) => ({ ...w }));
+  const appliedTxs = [];
+
+  for (const rawTx of txList) {
+    let fromDelta = 0;
+    let toDelta = 0;
+
+    wallets = wallets.map((w) => {
+      if (rawTx.type === 'income' && w.id === rawTx.walletId) {
+        fromDelta = rawTx.amount;
+        return { ...w, balance: w.balance + rawTx.amount };
+      }
+      if (rawTx.type === 'expense' && w.id === rawTx.walletId) {
+        const deduct = Math.min(w.balance, rawTx.amount);
+        fromDelta = -deduct;
+        return { ...w, balance: w.balance - deduct };
+      }
+      if (rawTx.type === 'transfer') {
+        if (w.id === rawTx.walletId) {
+          const deduct = Math.min(w.balance, rawTx.amount);
+          fromDelta = -deduct;
+          return { ...w, balance: w.balance - deduct };
+        }
+        if (w.id === rawTx.toWalletId) {
+          toDelta = rawTx.amount;
+          return { ...w, balance: w.balance + rawTx.amount };
+        }
+      }
+      return w;
+    });
+
+    appliedTxs.push({
+      ...rawTx,
+      fromDelta,
+      toDelta,
+    });
+  }
+
+  return {
+    ...state,
+    wallets,
+    transactions: [...appliedTxs, ...state.transactions].sort((a, b) =>
+      b.date.localeCompare(a.date)
+    ),
+  };
+}
+
 function financeReducer(state, action) {
   switch (action.type) {
     case 'ADD_TX': {
       const tx = action.payload;
-      const wallets = state.wallets.map((w) => {
-        if (tx.type === 'income' && w.id === tx.walletId) {
-          return { ...w, balance: w.balance + tx.amount };
-        }
-        if (tx.type === 'expense' && w.id === tx.walletId) {
-          return { ...w, balance: w.balance - tx.amount };
-        }
-        if (tx.type === 'transfer') {
-          if (w.id === tx.walletId) return { ...w, balance: w.balance - tx.amount };
-          if (w.id === tx.toWalletId) return { ...w, balance: w.balance + tx.amount };
-        }
-        return w;
-      });
+      return applyTransactions(state, [tx]);
+    }
+    case 'ADD_TX_BATCH': {
+      const list = action.payload;
+      return applyTransactions(state, list);
+    }
+    case 'REMOVE_TX_BATCH': {
+      const idSet = new Set(action.payload);
+      const removed = state.transactions.filter((tx) => idSet.has(tx.id));
+      if (removed.length === 0) return state;
+
+      let wallets = state.wallets.map((w) => ({ ...w }));
+      for (const tx of removed) {
+        const fromDelta =
+          typeof tx.fromDelta === 'number'
+            ? tx.fromDelta
+            : tx.type === 'income'
+              ? tx.amount
+              : -tx.amount;
+        const toDelta =
+          typeof tx.toDelta === 'number'
+            ? tx.toDelta
+            : tx.type === 'transfer'
+              ? tx.amount
+              : 0;
+
+        wallets = wallets.map((w) => {
+          if (w.id === tx.walletId) {
+            return { ...w, balance: Math.max(0, w.balance - fromDelta) };
+          }
+          if (tx.type === 'transfer' && w.id === tx.toWalletId) {
+            return { ...w, balance: Math.max(0, w.balance - toDelta) };
+          }
+          return w;
+        });
+      }
+
       return {
         ...state,
         wallets,
-        transactions: [tx, ...state.transactions].sort((a, b) =>
-          b.date.localeCompare(a.date)
-        ),
+        transactions: state.transactions.filter((tx) => !idSet.has(tx.id)),
       };
     }
     case 'SET_BALANCE': {
@@ -150,12 +221,33 @@ export function useFinance() {
   }, [state]);
 
   const addTransaction = (tx) => {
+    const entry = {
+      ...tx,
+      id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
     dispatch({
       type: 'ADD_TX',
-      payload: {
-        ...tx,
-        id: `tx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      },
+      payload: entry,
+    });
+    return entry;
+  };
+
+  const addTransactions = (items) => {
+    const entries = items.map((tx, idx) => ({
+      ...tx,
+      id: `tx-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+    }));
+    dispatch({
+      type: 'ADD_TX_BATCH',
+      payload: entries,
+    });
+    return entries;
+  };
+
+  const removeTransactions = (ids) => {
+    dispatch({
+      type: 'REMOVE_TX_BATCH',
+      payload: ids,
     });
   };
 
@@ -178,6 +270,8 @@ export function useFinance() {
     assets: state.assets,
     ...derived,
     addTransaction,
+    addTransactions,
+    removeTransactions,
     setWalletBalance,
     resetBalances,
     resetTransactions,
