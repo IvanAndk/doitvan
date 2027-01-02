@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckIcon, ClipboardIcon, XIcon } from './Icons.jsx';
+import { BrandBadge } from './BrandBadge.jsx';
 import { CATEGORIES } from '../lib/seed.js';
 import { formatSignedRupiah, formatRupiah } from '../lib/format.js';
 import {
@@ -158,10 +159,10 @@ export function NotificationDetectSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby="notif-sheet-title"
-        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-surface border-t border-x border-line p-5 pb-[calc(20px+env(safe-area-inset-bottom))] animate-sheet-up"
+        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-surface border-t border-x border-line p-5 pb-[calc(22px+env(safe-area-inset-bottom))] animate-sheet-up"
       >
         <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
+          <div className="min-w-0">
             <h2 id="notif-sheet-title" className="text-base font-bold text-ink">
               Deteksi Notifikasi Bank &amp; Dompet
             </h2>
@@ -173,7 +174,7 @@ export function NotificationDetectSheet({
             type="button"
             onClick={onClose}
             aria-label="Tutup deteksi notifikasi"
-            className="w-10 h-10 -mt-1 -mr-2 rounded-xl flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="w-10 h-10 -mr-1 rounded-full glass-btn flex items-center justify-center shrink-0"
           >
             <XIcon className="w-5 h-5" />
           </button>
@@ -182,17 +183,17 @@ export function NotificationDetectSheet({
         <div
           role="tablist"
           aria-label="Mode deteksi notifikasi"
-          className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-bg border border-line mb-4"
+          className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-bg border border-line mb-4"
         >
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'detect'}
             onClick={() => setTab('detect')}
-            className={`min-h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-9 rounded-xl text-xs font-semibold transition-all ${
               tab === 'detect'
-                ? 'bg-surface text-ink border border-line'
-                : 'text-muted hover:text-ink border border-transparent'
+                ? 'glass-pill-active text-ink'
+                : 'text-muted hover:text-ink'
             }`}
           >
             Deteksi Teks
@@ -202,10 +203,10 @@ export function NotificationDetectSheet({
             role="tab"
             aria-selected={tab === 'ios'}
             onClick={() => setTab('ios')}
-            className={`min-h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+            className={`min-h-9 rounded-xl text-xs font-semibold transition-all ${
               tab === 'ios'
-                ? 'bg-surface text-ink border border-line'
-                : 'text-muted hover:text-ink border border-transparent'
+                ? 'glass-pill-active text-ink'
+                : 'text-muted hover:text-ink'
             }`}
           >
             Otomasi iPhone
@@ -219,7 +220,7 @@ export function NotificationDetectSheet({
                 <button
                   type="button"
                   onClick={handleReadClipboard}
-                  className="min-h-9 px-3 rounded-xl bg-accent text-accent-ink text-xs font-semibold inline-flex items-center gap-1.5 active:scale-[0.99] transition-transform cursor-pointer"
+                  className="min-h-9 px-3.5 rounded-full glass-btn-accent text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <ClipboardIcon className="w-4 h-4" strokeWidth={2} />
                   <span>Baca Papan Klip</span>
@@ -230,7 +231,7 @@ export function NotificationDetectSheet({
                     <button
                       type="button"
                       onClick={() => applyParsedText('')}
-                      className="min-h-9 px-2.5 rounded-lg text-xs font-semibold text-muted hover:text-ink cursor-pointer"
+                      className="min-h-9 px-3 rounded-full glass-btn text-xs font-semibold"
                     >
                       Bersihkan
                     </button>
@@ -238,7 +239,7 @@ export function NotificationDetectSheet({
                     <button
                       type="button"
                       onClick={() => applyParsedText(SAMPLE_NOTIFICATION_TEXT)}
-                      className="min-h-9 px-2.5 rounded-lg text-xs font-semibold text-accent hover:underline cursor-pointer"
+                      className="min-h-9 px-3 rounded-full glass-btn text-xs font-semibold text-accent"
                     >
                       Coba contoh
                     </button>
@@ -295,8 +296,8 @@ export function NotificationDetectSheet({
 
                     return (
                       <li key={item.tempId} className="p-3 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <label className="flex items-center gap-2 cursor-pointer min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="flex items-center gap-2.5 cursor-pointer min-w-0">
                             <input
                               type="checkbox"
                               checked={item.selected}
@@ -305,6 +306,7 @@ export function NotificationDetectSheet({
                               }
                               className="w-4 h-4 accent-accent rounded cursor-pointer"
                             />
+                            <BrandBadge item={item} size="sm" />
                             <span
                               className={`text-sm font-bold tabular-nums ${
                                 item.type === 'income'
@@ -424,7 +426,7 @@ export function NotificationDetectSheet({
             <button
               type="submit"
               disabled={selectedItems.length === 0}
-              className="w-full min-h-12 rounded-xl bg-accent text-accent-ink text-sm font-semibold disabled:opacity-45 active:scale-[0.99] transition-transform cursor-pointer disabled:cursor-not-allowed"
+              className="w-full min-h-12 rounded-2xl glass-btn-accent text-sm font-semibold disabled:opacity-45"
             >
               {selectedItems.length > 0
                 ? `Catat ${selectedItems.length} Transaksi`
@@ -470,7 +472,7 @@ export function NotificationDetectSheet({
                 <button
                   type="button"
                   onClick={handleCopyShortcutLink}
-                  className="shrink-0 min-h-10 px-3 rounded-xl bg-accent text-accent-ink font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  className="shrink-0 min-h-10 px-3.5 rounded-full glass-btn-accent font-semibold inline-flex items-center gap-1"
                 >
                   {copiedLink ? (
                     <>

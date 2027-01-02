@@ -147,7 +147,7 @@ export function AddWalletSheet({ open, existingWallets, onClose, onAdd }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-wallet-title"
-        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-surface border-t border-x border-line p-5 pb-[calc(20px+env(safe-area-inset-bottom))] animate-sheet-up"
+        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-surface border-t border-x border-line p-5 pb-[calc(22px+env(safe-area-inset-bottom))] animate-sheet-up"
       >
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 id="add-wallet-title" className="text-base font-bold text-ink">
@@ -157,7 +157,7 @@ export function AddWalletSheet({ open, existingWallets, onClose, onAdd }) {
             type="button"
             onClick={onClose}
             aria-label="Tutup tambah dompet"
-            className="w-10 h-10 -mr-2 rounded-xl flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="w-10 h-10 -mr-1 rounded-full glass-btn flex items-center justify-center"
           >
             <XIcon className="w-5 h-5" />
           </button>
@@ -175,10 +175,8 @@ export function AddWalletSheet({ open, existingWallets, onClose, onAdd }) {
                       key={preset.name}
                       type="button"
                       onClick={() => handlePresetClick(preset)}
-                      className={`shrink-0 min-h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-accent text-accent-ink border-accent'
-                          : 'bg-bg text-ink border-line hover:bg-surface'
+                      className={`shrink-0 min-h-8 px-3 rounded-full text-xs font-semibold ${
+                        active ? 'glass-btn-accent' : 'glass-btn'
                       }`}
                     >
                       {preset.name}
@@ -305,7 +303,7 @@ export function AddWalletSheet({ open, existingWallets, onClose, onAdd }) {
 
           <button
             type="submit"
-            className="w-full min-h-12 rounded-xl bg-accent text-accent-ink text-sm font-semibold active:scale-[0.99] transition-transform cursor-pointer"
+            className="w-full min-h-12 rounded-2xl glass-btn-accent text-sm font-semibold"
           >
             Tambah Dompet
           </button>

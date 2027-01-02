@@ -30,9 +30,7 @@ function loadState() {
         return parsed;
       }
     }
-  } catch {
-    // Fall back to fresh seed when storage is unreadable or corrupted.
-  }
+  } catch {}
   return {
     ...createSeed(new Date()),
     version: 2,
@@ -167,6 +165,33 @@ function financeReducer(state, action) {
         wallets: state.wallets.filter((w) => w.id !== walletId),
       };
     }
+    case 'ADD_ASSET': {
+      return {
+        ...state,
+        assets: [...state.assets, action.payload],
+      };
+    }
+    case 'UPDATE_ASSET': {
+      const { assetId, patch } = action.payload;
+      return {
+        ...state,
+        assets: state.assets.map((a) =>
+          a.id === assetId ? { ...a, ...patch } : a
+        ),
+      };
+    }
+    case 'REMOVE_ASSET': {
+      return {
+        ...state,
+        assets: state.assets.filter((a) => a.id !== action.payload),
+      };
+    }
+    case 'RESET_ASSETS': {
+      return {
+        ...state,
+        assets: state.assets.map((a) => ({ ...a, invested: 0, current: 0 })),
+      };
+    }
     case 'RESET_BALANCES': {
       return {
         ...state,
@@ -197,9 +222,7 @@ export function useFinance() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore quota or privacy mode write errors.
-    }
+    } catch {}
   }, [state]);
 
   const derived = useMemo(() => {
@@ -212,6 +235,7 @@ export function useFinance() {
 
     let income30 = 0;
     let expense30 = 0;
+    let todayExpense = 0;
     const expenseByCategory = {};
 
     for (const tx of state.transactions) {
@@ -220,6 +244,7 @@ export function useFinance() {
         income30 += tx.amount;
       } else if (tx.type === 'expense') {
         expense30 += tx.amount;
+        if (tx.date === todayISO) todayExpense += tx.amount;
         expenseByCategory[tx.category] = (expenseByCategory[tx.category] || 0) + tx.amount;
       }
     }
@@ -230,8 +255,11 @@ export function useFinance() {
 
     return {
       totalBalance,
+      netWorth: totalBalance + totalCurrent,
       income30,
       expense30,
+      todayExpense,
+      dailyAvgExpense30: Math.round(expense30 / 30),
       expenseByCategory,
       assetsSummary: {
         totalInvested,
@@ -316,6 +344,44 @@ export function useFinance() {
     });
   };
 
+  const addAsset = (assetInput) => {
+    const current = Number(assetInput.current) || 0;
+    const invested =
+      assetInput.invested === '' || assetInput.invested === undefined || assetInput.invested === null
+        ? current
+        : Number(assetInput.invested) || 0;
+
+    const entry = {
+      id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: assetInput.name.trim(),
+      kind: assetInput.kind || 'Saham',
+      ticker: (assetInput.ticker || '').trim().toUpperCase(),
+      invested,
+      current,
+    };
+    dispatch({
+      type: 'ADD_ASSET',
+      payload: entry,
+    });
+    return entry;
+  };
+
+  const updateAsset = (assetId, patch) => {
+    dispatch({
+      type: 'UPDATE_ASSET',
+      payload: { assetId, patch },
+    });
+  };
+
+  const removeAsset = (assetId) => {
+    dispatch({
+      type: 'REMOVE_ASSET',
+      payload: assetId,
+    });
+  };
+
+  const resetAssets = () => dispatch({ type: 'RESET_ASSETS' });
+
   const resetBalances = () => dispatch({ type: 'RESET_BALANCES' });
 
   const resetTransactions = () => dispatch({ type: 'RESET_TRANSACTIONS' });
@@ -333,6 +399,10 @@ export function useFinance() {
     setWalletBalance,
     addWallet,
     removeWallet,
+    addAsset,
+    updateAsset,
+    removeAsset,
+    resetAssets,
     resetBalances,
     resetTransactions,
     resetData,

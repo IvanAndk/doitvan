@@ -4,6 +4,8 @@ import { BottomNav } from './components/BottomNav.jsx';
 import { TransactionSheet } from './components/TransactionSheet.jsx';
 import { BalanceEditSheet } from './components/BalanceEditSheet.jsx';
 import { AddWalletSheet } from './components/AddWalletSheet.jsx';
+import { AddAssetSheet } from './components/AddAssetSheet.jsx';
+import { AssetEditSheet } from './components/AssetEditSheet.jsx';
 import { NotificationDetectSheet } from './components/NotificationDetectSheet.jsx';
 import { HomeScreen } from './screens/HomeScreen.jsx';
 import { HistoryScreen } from './screens/HistoryScreen.jsx';
@@ -21,9 +23,9 @@ const HIDE_KEY = 'doitvan:hideBalance';
 const AUTO_NOTIF_KEY = 'doitvan:autoSaveNotif';
 
 const TAB_TITLES = {
-  history: 'Riwayat',
+  history: 'Riwayat Transaksi',
   calendar: 'Kalender',
-  report: 'Laporan',
+  report: 'Laporan & Data',
 };
 
 function readInitialTheme() {
@@ -55,9 +57,15 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [theme, setTheme] = useState(readInitialTheme);
   const [hideBalance, setHideBalance] = useState(readInitialHide);
-  const [sheetState, setSheetState] = useState({ open: false, type: 'expense' });
+  const [sheetState, setSheetState] = useState({
+    open: false,
+    type: 'expense',
+    walletId: undefined,
+  });
   const [editWalletId, setEditWalletId] = useState(null);
   const [addWalletOpen, setAddWalletOpen] = useState(false);
+  const [addAssetOpen, setAddAssetOpen] = useState(false);
+  const [editAssetId, setEditAssetId] = useState(null);
   const [notifSheet, setNotifSheet] = useState({ open: false, text: '' });
   const [autoSaveNotif, setAutoSaveNotif] = useState(readInitialAutoSaveNotif);
   const [autoDetectedBanner, setAutoDetectedBanner] = useState(null);
@@ -68,31 +76,25 @@ export default function App() {
     const isDark = theme === 'dark';
     document.documentElement.classList.toggle('dark', isDark);
     const meta = document.getElementById('theme-color-meta');
-    if (meta) meta.setAttribute('content', isDark ? '#12110F' : '#F6F5F1');
+    if (meta) meta.setAttribute('content', isDark ? '#0E0E0C' : '#F3F1EC');
     try {
       localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // Ignore storage write errors.
-    }
+    } catch {}
   }, [theme]);
 
   useEffect(() => {
     try {
       localStorage.setItem(HIDE_KEY, String(hideBalance));
-    } catch {
-      // Ignore storage write errors.
-    }
+    } catch {}
   }, [hideBalance]);
 
   useEffect(() => {
     try {
       localStorage.setItem(AUTO_NOTIF_KEY, String(autoSaveNotif));
-    } catch {
-      // Ignore storage write errors.
-    }
+    } catch {}
   }, [autoSaveNotif]);
 
-  // Automatically process ?notif=... deep-link from iOS Shortcuts / Automation
+  // Strip ?notif= once on boot so reloads never duplicate transactions from iOS Shortcuts.
   useEffect(() => {
     if (handledUrlNotifRef.current || typeof window === 'undefined') return;
     const incomingText = extractNotifParamFromSearch(window.location.search);
@@ -135,69 +137,78 @@ export default function App() {
     }
   }, [autoSaveNotif, finance]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
-  const toggleHide = () => {
-    setHideBalance((prev) => !prev);
-  };
-
-  const openSheet = useCallback((type, triggerEl) => {
-    if (triggerEl instanceof HTMLElement) {
-      lastTriggerRef.current = triggerEl;
-    }
-    setSheetState({ open: true, type: type || 'expense' });
-  }, []);
-
-  const closeSheet = useCallback(() => {
-    setSheetState((prev) => ({ ...prev, open: false }));
+  const restoreTriggerFocus = useCallback(() => {
     requestAnimationFrame(() => {
       lastTriggerRef.current?.focus();
     });
   }, []);
 
-  const openEditBalance = useCallback((wallet, triggerEl) => {
+  const openSheet = useCallback((type, walletIdOrTrigger, maybeTrigger) => {
+    const triggerEl =
+      walletIdOrTrigger instanceof HTMLElement ? walletIdOrTrigger : maybeTrigger;
+    const walletId =
+      typeof walletIdOrTrigger === 'string' ? walletIdOrTrigger : undefined;
+
     if (triggerEl instanceof HTMLElement) {
       lastTriggerRef.current = triggerEl;
     }
+    setSheetState({ open: true, type: type || 'expense', walletId });
+  }, []);
+
+  const closeSheet = useCallback(() => {
+    setSheetState((prev) => ({ ...prev, open: false }));
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
+
+  const openEditBalance = useCallback((wallet, triggerEl) => {
+    if (triggerEl instanceof HTMLElement) lastTriggerRef.current = triggerEl;
     setEditWalletId(wallet.id);
   }, []);
 
   const closeEditBalance = useCallback(() => {
     setEditWalletId(null);
-    requestAnimationFrame(() => {
-      lastTriggerRef.current?.focus();
-    });
-  }, []);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
 
   const openAddWallet = useCallback((triggerEl) => {
-    if (triggerEl instanceof HTMLElement) {
-      lastTriggerRef.current = triggerEl;
-    }
+    if (triggerEl instanceof HTMLElement) lastTriggerRef.current = triggerEl;
     setAddWalletOpen(true);
   }, []);
 
   const closeAddWallet = useCallback(() => {
     setAddWalletOpen(false);
-    requestAnimationFrame(() => {
-      lastTriggerRef.current?.focus();
-    });
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
+
+  const openAddAsset = useCallback((triggerEl) => {
+    if (triggerEl instanceof HTMLElement) lastTriggerRef.current = triggerEl;
+    setAddAssetOpen(true);
   }, []);
 
+  const closeAddAsset = useCallback(() => {
+    setAddAssetOpen(false);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
+
+  const openEditAsset = useCallback((asset, triggerEl) => {
+    if (triggerEl instanceof HTMLElement) lastTriggerRef.current = triggerEl;
+    setEditAssetId(asset.id);
+  }, []);
+
+  const closeEditAsset = useCallback(() => {
+    setEditAssetId(null);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
+
   const openNotifDetect = useCallback((initialText = '', triggerEl) => {
-    if (triggerEl instanceof HTMLElement) {
-      lastTriggerRef.current = triggerEl;
-    }
+    if (triggerEl instanceof HTMLElement) lastTriggerRef.current = triggerEl;
     setNotifSheet({ open: true, text: initialText });
   }, []);
 
   const closeNotifDetect = useCallback(() => {
     setNotifSheet((prev) => ({ ...prev, open: false }));
-    requestAnimationFrame(() => {
-      lastTriggerRef.current?.focus();
-    });
-  }, []);
+    restoreTriggerFocus();
+  }, [restoreTriggerFocus]);
 
   const handleUndoAutoDetected = useCallback(() => {
     if (!autoDetectedBanner?.ids?.length) return;
@@ -209,26 +220,32 @@ export default function App() {
     ? finance.wallets.find((w) => w.id === editWalletId) || null
     : null;
 
+  const editingAsset = editAssetId
+    ? finance.assets.find((a) => a.id === editAssetId) || null
+    : null;
+
   const greetingText = greeting();
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
-      <div className="mx-auto max-w-[440px] min-h-dvh px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(96px+env(safe-area-inset-bottom))]">
+      <div className="mx-auto max-w-[440px] min-h-dvh px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[calc(112px+env(safe-area-inset-bottom))]">
         <header className="flex items-start justify-between gap-3 mb-5">
           <div className="min-w-0">
-            <p className="text-[11px] font-bold tracking-[0.12em] text-accent">DOITVAN</p>
-            <h1 className="mt-0.5 text-xl font-bold text-ink leading-tight truncate">
+            <p className="text-[11px] font-extrabold tracking-[0.14em] text-accent">
+              DOITVAN
+            </p>
+            <h1 className="mt-0.5 text-xl font-extrabold text-ink leading-tight truncate">
               {activeTab === 'home' ? `${greetingText}, Ivan` : TAB_TITLES[activeTab]}
             </h1>
             <p className="mt-1 text-[11px] text-muted">
-              Data contoh · tersimpan di perangkat ini
+              Data tersimpan lokal di perangkat ini
             </p>
           </div>
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
             aria-label={theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-            className="shrink-0 w-11 h-11 rounded-xl bg-surface border border-line flex items-center justify-center text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="shrink-0 w-11 h-11 rounded-full glass-btn flex items-center justify-center"
           >
             {theme === 'dark' ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
           </button>
@@ -238,17 +255,24 @@ export default function App() {
           {activeTab === 'home' && (
             <HomeScreen
               totalBalance={finance.totalBalance}
+              netWorth={finance.netWorth}
               wallets={finance.wallets}
+              transactions={finance.transactions}
               income30={finance.income30}
               expense30={finance.expense30}
+              todayExpense={finance.todayExpense}
+              dailyAvgExpense30={finance.dailyAvgExpense30}
               assets={finance.assets}
               assetsSummary={finance.assetsSummary}
               hidden={hideBalance}
-              onToggleHide={toggleHide}
+              onToggleHide={() => setHideBalance((prev) => !prev)}
               onQuickAction={openSheet}
               onEditWallet={openEditBalance}
               onAddWallet={openAddWallet}
+              onAddAsset={openAddAsset}
+              onEditAsset={openEditAsset}
               onOpenNotifDetect={openNotifDetect}
+              onViewAllHistory={() => setActiveTab('history')}
               autoDetectedBanner={autoDetectedBanner}
               onUndoAutoDetected={handleUndoAutoDetected}
               onDismissAutoDetected={() => setAutoDetectedBanner(null)}
@@ -274,6 +298,7 @@ export default function App() {
               expenseByCategory={finance.expenseByCategory}
               onResetTransactions={finance.resetTransactions}
               onResetBalances={finance.resetBalances}
+              onResetAssets={finance.resetAssets}
               onReset={finance.resetData}
             />
           )}
@@ -285,6 +310,7 @@ export default function App() {
       <TransactionSheet
         open={sheetState.open}
         initialType={sheetState.type}
+        initialWalletId={sheetState.walletId}
         wallets={finance.wallets}
         onClose={closeSheet}
         onSave={finance.addTransaction}
@@ -303,6 +329,20 @@ export default function App() {
         existingWallets={finance.wallets}
         onClose={closeAddWallet}
         onAdd={finance.addWallet}
+      />
+
+      <AddAssetSheet
+        open={addAssetOpen}
+        existingAssets={finance.assets}
+        onClose={closeAddAsset}
+        onAdd={finance.addAsset}
+      />
+
+      <AssetEditSheet
+        asset={editingAsset}
+        onClose={closeEditAsset}
+        onSave={finance.updateAsset}
+        onDelete={finance.removeAsset}
       />
 
       <NotificationDetectSheet

@@ -65,7 +65,7 @@ function parseCurrencyValue(rawNumber) {
   let cleaned = String(rawNumber || '').trim().replace(/[,-]+$/, '');
   if (!cleaned) return 0;
 
-  // Handle decimal cents: e.g. "150.000,00" or "1,250,000.00" or "50000.00"
+  // Strip trailing 2-digit cents ("150.000,00" or "1,250,000.00") so they are not parsed as Rupiah digits.
   if (/,[0-9]{1,2}$/.test(cleaned) && cleaned.includes('.')) {
     cleaned = cleaned.replace(/,[0-9]{1,2}$/, '');
   } else if (/,[0-9]{1,2}$/.test(cleaned) && !/,[0-9]{3}$/.test(cleaned)) {
@@ -79,7 +79,7 @@ function parseCurrencyValue(rawNumber) {
 }
 
 function extractTransactionAmounts(text) {
-  // Mask out "sisa saldo Rp ..." phrases first so remaining balance is not treated as tx amount.
+  // Mask "sisa saldo Rp ..." phrases so remaining balance is never picked as the transaction amount.
   const withoutBalance = text.replace(
     /(?:sisa\s+saldo|saldo\s+akhir|saldo\s+anda|saldo\s+tersedia|saldo\s+saat\s+ini)\s*:?\s*(?:rp\.?|idr)\s*[0-9][0-9.,]*(?:,-)?/gi,
     ' '
@@ -95,7 +95,6 @@ function extractTransactionAmounts(text) {
 
   if (amounts.length > 0) return amounts;
 
-  // Fallback if the text only had an unlabeled or differently worded Rp/IDR token
   CURRENCY_TOKEN_REGEX.lastIndex = 0;
   while ((match = CURRENCY_TOKEN_REGEX.exec(text)) !== null) {
     const val = parseCurrencyValue(match[1]);
@@ -171,7 +170,6 @@ function detectDirection(text, walletId, walletKind = '') {
     return incIdx <= expIdx ? 'income' : 'expense';
   }
 
-  // Fallback heuristics: "dari <someone>" vs "ke <someone>"
   if (/\bdari\s+[a-z]/i.test(lower) && !/\bke\s+[a-z]/i.test(lower)) {
     return 'income';
   }
@@ -241,7 +239,6 @@ function extractNote(text, type) {
     )
     .trim();
 
-  // Try extracting clean merchant / counterparty phrase
   const merchantMatch =
     type === 'income'
       ? /\bdari\s+([A-Za-z0-9 .,&'-]{2,40}?)(?:\s+(?:berhasil|pada|sebesar|senilai|ke\s+rekening|dengan|ref|\d{2}\/\d{2})|[.!]|$)/i.exec(
@@ -290,7 +287,7 @@ function splitNotificationBlocks(rawText) {
   let currentHasAmount = false;
 
   for (const line of lines) {
-    // Ignore iOS status bar / Notification Center noise lines when buffer is empty
+    // Skip iOS status bar and Notification Center header lines before the first card.
     if (
       current.length === 0 &&
       (/^(\d{1,2}:\d{2}|pusat\s+notifikasi|notification\s+center)$/i.test(line))
@@ -307,7 +304,7 @@ function splitNotificationBlocks(rawText) {
       current = [line];
       currentHasAmount = lineHasAmount;
     } else if (current.length > 0 && !currentHasAmount && isHeaderLine && extractTransactionAmounts(current.join('\n')).length === 0) {
-      // Previous lines were just noise headers without amounts; start fresh from this app header
+      // Discard leading non-transaction lines once an app header starts a real notification card.
       current = [line];
       currentHasAmount = lineHasAmount;
     } else {
@@ -336,7 +333,7 @@ export function parseNotifications(rawText, options = {}) {
 
   const walletPatterns = buildWalletPatterns(wallets);
 
-  // Skip failed / OTP-only notifications so failed payments or OTP codes never alter balance
+  // Ignore OTP and failed-payment alerts so they never alter wallet balances.
   const existingKeys = new Set(
     existingTransactions.map((tx) => tx.notifKey).filter(Boolean)
   );
@@ -396,7 +393,7 @@ export function extractNotifParamFromSearch(search) {
   if (!search || search.length <= 1) return '';
   const query = search.startsWith('?') ? search.slice(1) : search;
 
-  // Support raw unencoded '&' or '+' when ?notif= is the leading query parameter from iOS Shortcuts
+  // Preserve raw '&' and '+' characters when iOS Shortcuts passes unencoded text after ?notif=.
   for (const prefix of ['notif=', 'text=']) {
     if (query.startsWith(prefix)) {
       const rawVal = query.slice(prefix.length);

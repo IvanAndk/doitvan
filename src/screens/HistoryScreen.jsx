@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { TransactionRow } from '../components/TransactionRow.jsx';
-import { formatDateHeading } from '../lib/format.js';
+import { formatDateHeading, formatRupiah } from '../lib/format.js';
 
 const FILTERS = [
   { id: 'all', label: 'Semua' },
@@ -11,6 +11,7 @@ const FILTERS = [
 
 export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
   const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
 
   const handleClearHistory = () => {
     if (
@@ -29,8 +30,14 @@ export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
   }, [wallets]);
 
   const groups = useMemo(() => {
-    const filtered =
-      filter === 'all' ? transactions : transactions.filter((tx) => tx.type === filter);
+    const q = query.trim().toLowerCase();
+    const filtered = transactions.filter((tx) => {
+      if (filter !== 'all' && tx.type !== filter) return false;
+      if (!q) return true;
+      const wName = walletMap[tx.walletId]?.name || '';
+      const haystack = `${tx.note || ''} ${tx.category || ''} ${wName}`.toLowerCase();
+      return haystack.includes(q);
+    });
 
     const byDate = new Map();
     for (const tx of filtered) {
@@ -39,11 +46,40 @@ export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
     }
 
     return Array.from(byDate.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [transactions, filter]);
+  }, [transactions, filter, query, walletMap]);
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1" role="group" aria-label="Filter transaksi">
+      <div>
+        <label htmlFor="history-search" className="sr-only">
+          Cari transaksi
+        </label>
+        <div className="flex items-center gap-2">
+          <input
+            id="history-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari merchant (KAI, Fore, Kopi) atau kategori..."
+            className="w-full rounded-2xl border border-line bg-surface px-4 py-2.5 text-xs font-medium text-ink placeholder:text-muted/75 focus:outline-none focus:border-accent"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="shrink-0 min-h-9 px-3 rounded-full glass-btn text-xs font-semibold"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div
+        className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1"
+        role="group"
+        aria-label="Filter transaksi"
+      >
         {FILTERS.map((f) => {
           const active = filter === f.id;
           return (
@@ -52,10 +88,8 @@ export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
               type="button"
               onClick={() => setFilter(f.id)}
               aria-pressed={active}
-              className={`shrink-0 min-h-9 px-3.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                active
-                  ? 'bg-accent text-accent-ink border-accent'
-                  : 'bg-surface text-muted border-line hover:text-ink'
+              className={`shrink-0 min-h-9 px-4 rounded-full text-xs font-semibold ${
+                active ? 'glass-btn-accent' : 'glass-btn'
               }`}
             >
               {f.label}
@@ -72,7 +106,7 @@ export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
           <button
             type="button"
             onClick={handleClearHistory}
-            className="min-h-9 px-3 rounded-xl border border-line bg-surface text-xs font-semibold text-expense hover:bg-bg transition-colors cursor-pointer"
+            className="min-h-9 px-3.5 rounded-full glass-btn-danger text-xs font-semibold"
           >
             Kosongkan riwayat
           </button>
@@ -84,23 +118,43 @@ export function HistoryScreen({ transactions, wallets, onResetTransactions }) {
           <p className="text-sm text-muted">
             {transactions.length === 0
               ? 'Belum ada riwayat transaksi. Catat lewat tombol +.'
-              : 'Belum ada transaksi untuk filter ini. Catat lewat tombol +.'}
+              : 'Tidak ada transaksi yang cocok dengan filter atau pencarian ini.'}
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {groups.map(([date, items]) => (
-            <section key={date} aria-label={formatDateHeading(date)}>
-              <h2 className="sticky top-0 z-10 bg-bg/95 py-1.5 text-xs font-semibold text-muted">
-                {formatDateHeading(date)}
-              </h2>
-              <ul className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden">
-                {items.map((tx) => (
-                  <TransactionRow key={tx.id} tx={tx} walletMap={walletMap} />
-                ))}
-              </ul>
-            </section>
-          ))}
+          {groups.map(([date, items]) => {
+            const dayNet = items.reduce((sum, tx) => {
+              if (tx.type === 'income') return sum + tx.amount;
+              if (tx.type === 'expense') return sum - tx.amount;
+              return sum;
+            }, 0);
+
+            return (
+              <section key={date} aria-label={formatDateHeading(date)}>
+                <div className="sticky top-0 z-10 bg-bg/95 py-1.5 flex items-baseline justify-between gap-2">
+                  <h2 className="text-xs font-bold text-muted">
+                    {formatDateHeading(date)}
+                  </h2>
+                  {dayNet !== 0 && (
+                    <span
+                      className={`text-xs font-bold tabular-nums ${
+                        dayNet > 0 ? 'text-income' : 'text-expense'
+                      }`}
+                    >
+                      {dayNet > 0 ? '+' : '−'}
+                      {formatRupiah(Math.abs(dayNet))}
+                    </span>
+                  )}
+                </div>
+                <ul className="rounded-2xl bg-surface border border-line divide-y divide-line overflow-hidden">
+                  {items.map((tx) => (
+                    <TransactionRow key={tx.id} tx={tx} walletMap={walletMap} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
     </div>

@@ -94,7 +94,7 @@ export function BalanceEditSheet({ wallet, canDelete, onClose, onSave, onDelete 
         role="dialog"
         aria-modal="true"
         aria-labelledby="balance-edit-title"
-        className="w-full max-w-[440px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-surface border-t border-x border-line p-5 pb-[calc(20px+env(safe-area-inset-bottom))] animate-sheet-up"
+        className="w-full max-w-[440px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-surface border-t border-x border-line p-5 pb-[calc(22px+env(safe-area-inset-bottom))] animate-sheet-up"
       >
         <div className="flex items-start justify-between gap-3 mb-4">
           <div>
@@ -109,7 +109,7 @@ export function BalanceEditSheet({ wallet, canDelete, onClose, onSave, onDelete 
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="w-10 h-10 -mt-1 -mr-2 rounded-xl flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="w-10 h-10 -mr-1 rounded-full glass-btn flex items-center justify-center"
           >
             <XIcon className="w-5 h-5" />
           </button>
@@ -185,13 +185,13 @@ export function BalanceEditSheet({ wallet, canDelete, onClose, onSave, onDelete 
             <button
               type="button"
               onClick={handleZero}
-              className="min-h-12 rounded-xl border border-line bg-bg text-ink text-sm font-semibold hover:bg-surface active:scale-[0.99] transition-colors cursor-pointer"
+              className="min-h-12 rounded-2xl glass-btn text-sm font-semibold"
             >
               Jadikan Rp 0
             </button>
             <button
               type="submit"
-              className="min-h-12 rounded-xl bg-accent text-accent-ink text-sm font-semibold active:scale-[0.99] transition-transform cursor-pointer"
+              className="min-h-12 rounded-2xl glass-btn-accent text-sm font-semibold"
             >
               Simpan
             </button>
@@ -202,7 +202,7 @@ export function BalanceEditSheet({ wallet, canDelete, onClose, onSave, onDelete 
               <button
                 type="button"
                 onClick={handleDelete}
-                className="min-h-9 px-3 rounded-lg text-xs font-semibold text-expense hover:bg-bg transition-colors cursor-pointer"
+                className="min-h-10 px-4 rounded-full glass-btn-danger text-xs font-semibold"
               >
                 Hapus dompet {wallet.name}
               </button>

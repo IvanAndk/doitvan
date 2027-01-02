@@ -12,6 +12,7 @@ export function ReportScreen({
   expenseByCategory,
   onResetTransactions,
   onResetBalances,
+  onResetAssets,
   onReset,
 }) {
   const categoryRows = useMemo(() => {
@@ -47,8 +48,22 @@ export function ReportScreen({
     }
   };
 
+  const handleResetAssets = () => {
+    if (
+      window.confirm(
+        'Ubah nilai dan modal semua aset menjadi Rp 0? Daftar aset tetap tersimpan.'
+      )
+    ) {
+      onResetAssets();
+    }
+  };
+
   const handleReset = () => {
-    if (window.confirm('Reset semua data ke data contoh awal? Transaksi yang kamu catat akan dihapus.')) {
+    if (
+      window.confirm(
+        'Reset semua data ke data contoh awal? Transaksi dan pengaturan yang kamu catat akan diganti data contoh.'
+      )
+    ) {
       onReset();
     }
   };
@@ -149,7 +164,7 @@ export function ReportScreen({
           <button
             type="button"
             onClick={handleResetTransactions}
-            className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
+            className="shrink-0 min-h-10 px-3.5 rounded-full glass-btn-danger text-xs font-semibold"
           >
             Nolkan riwayat
           </button>
@@ -157,7 +172,7 @@ export function ReportScreen({
 
         <div className="p-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-ink">Nolkan semua saldo</p>
+            <p className="text-sm font-semibold text-ink">Nolkan semua saldo dompet</p>
             <p className="text-xs text-muted mt-0.5">
               Saldo semua dompet jadi Rp 0. Riwayat tetap.
             </p>
@@ -165,7 +180,7 @@ export function ReportScreen({
           <button
             type="button"
             onClick={handleResetBalances}
-            className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
+            className="shrink-0 min-h-10 px-3.5 rounded-full glass-btn-danger text-xs font-semibold"
           >
             Nolkan saldo
           </button>
@@ -173,13 +188,29 @@ export function ReportScreen({
 
         <div className="p-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-ink">Data lokal</p>
+            <p className="text-sm font-semibold text-ink">Nolkan nilai semua aset</p>
+            <p className="text-xs text-muted mt-0.5">
+              Saldo dan modal seluruh aset jadi Rp 0.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetAssets}
+            className="shrink-0 min-h-10 px-3.5 rounded-full glass-btn-danger text-xs font-semibold"
+          >
+            Nolkan aset
+          </button>
+        </div>
+
+        <div className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Data contoh</p>
             <p className="text-xs text-muted mt-0.5">Kembalikan ke data contoh awal</p>
           </div>
           <button
             type="button"
             onClick={handleReset}
-            className="shrink-0 min-h-10 px-3.5 rounded-xl border border-line bg-bg text-xs font-semibold text-expense hover:bg-surface transition-colors cursor-pointer"
+            className="shrink-0 min-h-10 px-3.5 rounded-full glass-btn text-xs font-semibold"
           >
             Reset data contoh
           </button>

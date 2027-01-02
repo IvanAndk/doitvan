@@ -9,18 +9,21 @@ const ACTIONS = [
     type: 'income',
     label: 'Pemasukan',
     Icon: ArrowDownLeftIcon,
+    accent: false,
     iconClass: 'text-income',
   },
   {
     type: 'expense',
     label: 'Pengeluaran',
     Icon: ArrowUpRightIcon,
-    iconClass: 'text-expense',
+    accent: true,
+    iconClass: 'text-current',
   },
   {
     type: 'transfer',
     label: 'Transfer',
     Icon: ArrowsLeftRightIcon,
+    accent: false,
     iconClass: 'text-ink',
   },
 ];
@@ -28,15 +31,17 @@ const ACTIONS = [
 export function QuickActions({ onAction }) {
   return (
     <section aria-label="Aksi cepat" className="grid grid-cols-3 gap-2.5">
-      {ACTIONS.map(({ type, label, Icon, iconClass }) => (
+      {ACTIONS.map(({ type, label, Icon, accent, iconClass }) => (
         <button
           key={type}
           type="button"
-          onClick={(e) => onAction(type, e.currentTarget)}
-          className="min-h-16 flex flex-col items-center justify-center gap-1.5 rounded-xl bg-surface border border-line px-2 py-2.5 text-ink hover:bg-bg active:scale-[0.98] transition-colors cursor-pointer"
+          onClick={(e) => onAction(type, undefined, e.currentTarget)}
+          className={`min-h-14 flex items-center justify-center gap-1.5 rounded-full px-3 py-2.5 ${
+            accent ? 'glass-btn-accent' : 'glass-btn'
+          }`}
         >
-          <Icon className={`w-5 h-5 ${iconClass}`} strokeWidth={2} />
-          <span className="text-xs font-semibold leading-none">{label}</span>
+          <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} strokeWidth={2.2} />
+          <span className="text-xs font-bold leading-none">{label}</span>
         </button>
       ))}
     </section>

@@ -7,7 +7,7 @@ const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
 function getMonthGrid(year, month) {
   const firstDay = new Date(year, month, 1);
-  // Convert Sunday=0..Saturday=6 to Monday=0..Sunday=6.
+  // Shift JS Sunday-first index (0..6) to Monday-first (0..6).
   const startOffset = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
@@ -65,7 +65,7 @@ export function CalendarScreen({ transactions, wallets }) {
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="Bulan sebelumnya"
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full glass-btn flex items-center justify-center"
           >
             <ChevronLeftIcon className="w-5 h-5" />
           </button>
@@ -74,13 +74,13 @@ export function CalendarScreen({ transactions, wallets }) {
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="Bulan berikutnya"
-            className="w-10 h-10 rounded-xl flex items-center justify-center text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full glass-btn flex items-center justify-center"
           >
             <ChevronRightIcon className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-y-1 text-center">
+        <div className="grid grid-cols-7 gap-1 text-center">
           {WEEKDAYS.map((day) => (
             <div key={day} className="text-[11px] font-semibold text-muted py-1">
               {day}
@@ -101,11 +101,11 @@ export function CalendarScreen({ transactions, wallets }) {
                 onClick={() => setSelectedISO(iso)}
                 aria-pressed={isSelected}
                 aria-label={`${formatDate(iso, { day: 'numeric', month: 'long', year: 'numeric' })}${hasTx ? `, ${txByDate[iso].length} transaksi` : ''}`}
-                className={`h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-sm tabular-nums transition-colors cursor-pointer ${
+                className={`h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 text-sm tabular-nums transition-all ${
                   isSelected
-                    ? 'bg-accent text-accent-ink font-bold'
+                    ? 'glass-btn-accent font-bold'
                     : isToday
-                      ? 'bg-bg text-accent font-bold border border-line'
+                      ? 'glass-pill-active text-accent font-bold'
                       : 'text-ink hover:bg-bg'
                 }`}
               >
@@ -115,7 +115,7 @@ export function CalendarScreen({ transactions, wallets }) {
                   className={`w-1.5 h-1.5 rounded-full ${
                     hasTx
                       ? isSelected
-                        ? 'bg-accent-ink'
+                        ? 'bg-current'
                         : 'bg-accent'
                       : 'bg-transparent'
                   }`}
@@ -127,7 +127,7 @@ export function CalendarScreen({ transactions, wallets }) {
       </section>
 
       <section aria-labelledby="selected-day-heading">
-        <h3 id="selected-day-heading" className="text-xs font-semibold text-muted mb-2">
+        <h3 id="selected-day-heading" className="text-xs font-bold text-muted mb-2">
           {formatDate(selectedISO, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </h3>
 

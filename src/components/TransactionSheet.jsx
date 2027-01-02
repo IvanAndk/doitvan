@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { XIcon } from './Icons.jsx';
+import { BrandBadge } from './BrandBadge.jsx';
 import { CATEGORIES } from '../lib/seed.js';
+import { QUICK_MERCHANT_CHIPS } from '../lib/brandLogos.js';
 import {
   formatInputDigits,
   formatRupiah,
@@ -14,13 +16,21 @@ const TYPE_OPTIONS = [
   { id: 'transfer', label: 'Transfer' },
 ];
 
-export function TransactionSheet({ open, initialType, wallets, onClose, onSave }) {
+export function TransactionSheet({
+  open,
+  initialType,
+  initialWalletId,
+  wallets,
+  onClose,
+  onSave,
+}) {
   const [type, setType] = useState(initialType || 'expense');
   const [amountRaw, setAmountRaw] = useState('');
   const [walletId, setWalletId] = useState(wallets[0]?.id || '');
   const [toWalletId, setToWalletId] = useState(wallets[1]?.id || wallets[0]?.id || '');
   const [category, setCategory] = useState(CATEGORIES.expense[0]);
   const [note, setNote] = useState('');
+  const [brandId, setBrandId] = useState('');
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [error, setError] = useState('');
 
@@ -29,12 +39,20 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
   useEffect(() => {
     if (!open) return;
     const nextType = initialType || 'expense';
+    const preferredFrom =
+      initialWalletId && wallets.some((w) => w.id === initialWalletId)
+        ? initialWalletId
+        : wallets[0]?.id || '';
+    const preferredTo =
+      wallets.find((w) => w.id !== preferredFrom)?.id || preferredFrom;
+
     setType(nextType);
     setAmountRaw('');
-    setWalletId(wallets[0]?.id || '');
-    setToWalletId(wallets[1]?.id || wallets[0]?.id || '');
+    setWalletId(preferredFrom);
+    setToWalletId(preferredTo);
     setCategory(CATEGORIES[nextType][0]);
     setNote('');
+    setBrandId('');
     setDate(toISODate(new Date()));
     setError('');
 
@@ -42,7 +60,7 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
       amountRef.current?.focus();
     });
     return () => cancelAnimationFrame(frame);
-  }, [open, initialType, wallets]);
+  }, [open, initialType, initialWalletId, wallets]);
 
   useEffect(() => {
     if (!open) return;
@@ -60,12 +78,21 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
   const handleTypeChange = (nextType) => {
     setType(nextType);
     setCategory(CATEGORIES[nextType][0]);
+    if (nextType !== 'expense') setBrandId('');
     setError('');
   };
 
   const handleAmountChange = (e) => {
     setAmountRaw(formatInputDigits(e.target.value));
     if (error) setError('');
+  };
+
+  const handleMerchantChip = (chip) => {
+    setNote(chip.label);
+    setBrandId(chip.brandId);
+    if (type === 'expense' && CATEGORIES.expense.includes(chip.category)) {
+      setCategory(chip.category);
+    }
   };
 
   const handleSubmit = (e) => {
@@ -102,9 +129,8 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
       date: date || toISODate(new Date()),
     };
 
-    if (type === 'transfer') {
-      payload.toWalletId = toWalletId;
-    }
+    if (brandId) payload.brandId = brandId;
+    if (type === 'transfer') payload.toWalletId = toWalletId;
 
     onSave(payload);
     onClose();
@@ -123,7 +149,7 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
         role="dialog"
         aria-modal="true"
         aria-labelledby="tx-sheet-title"
-        className="w-full max-w-[440px] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-surface border-t border-x border-line p-5 pb-[calc(20px+env(safe-area-inset-bottom))] animate-sheet-up"
+        className="w-full max-w-[440px] max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl bg-surface border-t border-x border-line p-5 pb-[calc(22px+env(safe-area-inset-bottom))] animate-sheet-up"
       >
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 id="tx-sheet-title" className="text-base font-bold text-ink">
@@ -133,7 +159,7 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
             type="button"
             onClick={onClose}
             aria-label="Tutup form transaksi"
-            className="w-10 h-10 -mr-2 rounded-xl flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors cursor-pointer"
+            className="w-10 h-10 -mr-1 rounded-full glass-btn flex items-center justify-center"
           >
             <XIcon className="w-5 h-5" />
           </button>
@@ -143,7 +169,7 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
           <div
             role="radiogroup"
             aria-label="Jenis transaksi"
-            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-bg border border-line"
+            className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-bg border border-line"
           >
             {TYPE_OPTIONS.map((opt) => {
               const active = type === opt.id;
@@ -154,10 +180,8 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
                   role="radio"
                   aria-checked={active}
                   onClick={() => handleTypeChange(opt.id)}
-                  className={`min-h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-surface text-ink border border-line'
-                      : 'text-muted hover:text-ink border border-transparent'
+                  className={`min-h-9 rounded-xl text-xs font-semibold transition-all ${
+                    active ? 'glass-pill-active text-ink' : 'text-muted hover:text-ink'
                   }`}
                 >
                   {opt.label}
@@ -188,6 +212,46 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
               <p className="mt-1 text-[11px] text-muted tabular-nums">
                 Saldo {selectedSource.name}: {formatRupiah(selectedSource.balance)}
               </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="tx-note" className="block text-xs font-semibold text-muted mb-1.5">
+              Merchant / Catatan (otomatis tampilkan logo brand)
+            </label>
+            <div className="flex items-center gap-2.5">
+              <BrandBadge item={{ type, category, note, brandId }} size="md" />
+              <input
+                id="tx-note"
+                type="text"
+                placeholder="Contoh: Kopi Kenangan, Tiket KAI, Fore"
+                value={note}
+                onChange={(e) => {
+                  setNote(e.target.value);
+                  setBrandId('');
+                }}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-accent"
+              />
+            </div>
+
+            {type === 'expense' && (
+              <div className="mt-2 flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 pb-0.5">
+                {QUICK_MERCHANT_CHIPS.map((chip) => {
+                  const selected = note.trim().toLowerCase() === chip.label.toLowerCase();
+                  return (
+                    <button
+                      key={chip.brandId}
+                      type="button"
+                      onClick={() => handleMerchantChip(chip)}
+                      className={`shrink-0 min-h-8 px-2.5 rounded-full text-[11px] font-semibold ${
+                        selected ? 'glass-btn-accent' : 'glass-btn'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 
@@ -271,20 +335,6 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
             </div>
           </div>
 
-          <div>
-            <label htmlFor="tx-note" className="block text-xs font-semibold text-muted mb-1.5">
-              Catatan
-            </label>
-            <input
-              id="tx-note"
-              type="text"
-              placeholder="Contoh: makan siang"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-accent"
-            />
-          </div>
-
           {error && (
             <p role="alert" className="text-xs font-semibold text-expense">
               {error}
@@ -293,7 +343,7 @@ export function TransactionSheet({ open, initialType, wallets, onClose, onSave }
 
           <button
             type="submit"
-            className="w-full min-h-12 rounded-xl bg-accent text-accent-ink text-sm font-semibold active:scale-[0.99] transition-transform cursor-pointer"
+            className="w-full min-h-12 rounded-2xl glass-btn-accent text-sm font-semibold"
           >
             Simpan
           </button>
