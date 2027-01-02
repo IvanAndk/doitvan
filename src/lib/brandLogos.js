@@ -70,8 +70,8 @@ const RAW_BRAND_CATALOG = [
   { id: 'seabank', name: 'SeaBank', category: 'Lainnya', logo: 'seabank', keywords: ['seabank', 'sea bank'] },
   { id: 'krom', name: 'Krom', category: 'Lainnya', logo: 'krom', keywords: ['krom bank', 'krom'] },
   { id: 'ovo', name: 'OVO', category: 'Lainnya', logo: 'ovo', keywords: ['ovo'] },
-  { id: 'dana', name: 'DANA', category: 'Lainnya', logo: 'dana', keywords: ['dana'] },
-  { id: 'bibit', name: 'Bibit', category: 'Lainnya', logo: 'bibit', keywords: ['bibit', 'rdpu', 'reksa dana'] },
+  { id: 'bibit', name: 'Bibit', category: 'Lainnya', logo: 'bibit', keywords: ['bibit'] },
+  { id: 'dana', name: 'DANA', category: 'Lainnya', logo: 'dana', keywords: ['dana indonesia', 'dompet dana', 'saldo dana', 'top up dana', 'qris dana', 'aplikasi dana'] },
   { id: 'stockbit', name: 'Stockbit', category: 'Lainnya', logo: 'stockbit', keywords: ['stockbit'] },
   { id: 'bareksa', name: 'Bareksa', category: 'Lainnya', logo: 'bareksa', keywords: ['bareksa'] },
   { id: 'pluang', name: 'Pluang', category: 'Lainnya', logo: 'pluang', keywords: ['pluang'] },
@@ -116,6 +116,14 @@ export function resolveBrand(input = {}) {
   if (brandId) {
     const exact = BRAND_CATALOG.find((b) => b.id === brandId);
     if (exact) return { ...exact, isRealLogo: true };
+  }
+
+  if (
+    String(id).toLowerCase() === 'dana' ||
+    String(name).trim().toLowerCase() === 'dana'
+  ) {
+    const danaBrand = BRAND_CATALOG.find((b) => b.id === 'dana');
+    if (danaBrand) return { ...danaBrand, isRealLogo: true };
   }
 
   if (logoUrl) {
