@@ -5,6 +5,7 @@ import {
   PlusIcon,
 } from './Icons.jsx';
 import { TransactionRow } from './TransactionRow.jsx';
+import { WalletLogoBadge } from './BrandBadge.jsx';
 import { formatRupiah, MASKED_AMOUNT } from '../lib/format.js';
 
 function getCardArtwork(wallet) {
@@ -206,9 +207,12 @@ export function WalletList({
                       className="w-full h-16 rounded-t-2xl px-4 pt-3 pb-6 flex items-start justify-between text-white border-t border-x border-white/25 shadow-sm text-left"
                       style={{ background: art.bg }}
                     >
-                      <span className="text-xs font-extrabold tracking-wide truncate">
-                        {art.wordmark}
-                        <span className="ml-2 text-[10px] font-medium opacity-80">
+                      <span className="flex items-center gap-2 min-w-0">
+                        <WalletLogoBadge wallet={wallet} size="xs" />
+                        <span className="text-xs font-extrabold tracking-wide truncate">
+                          {art.wordmark}
+                        </span>
+                        <span className="text-[10px] font-medium opacity-80 truncate">
                           {wallet.kind}
                         </span>
                       </span>
@@ -237,13 +241,16 @@ export function WalletList({
                   />
 
                   <div className="relative z-10 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-white/75">
-                        {art.network}
-                      </p>
-                      <p className="mt-0.5 text-2xl font-black tracking-tight leading-none">
-                        {art.wordmark}
-                      </p>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <WalletLogoBadge wallet={wallet} size="md" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-white/75 truncate">
+                          {art.network}
+                        </p>
+                        <p className="mt-0.5 text-2xl font-black tracking-tight leading-none truncate">
+                          {art.wordmark}
+                        </p>
+                      </div>
                     </div>
 
                     <button
@@ -357,8 +364,11 @@ export function WalletList({
                   style={{ background: art.bg }}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-black tracking-tight truncate">
-                      {art.wordmark}
+                    <span className="flex items-center gap-2 min-w-0">
+                      <WalletLogoBadge wallet={wallet} size="sm" />
+                      <span className="text-sm font-black tracking-tight truncate">
+                        {art.wordmark}
+                      </span>
                     </span>
                     <span className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
                       {wallet.initials}

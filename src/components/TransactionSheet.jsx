@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { XIcon } from './Icons.jsx';
 import { BrandBadge } from './BrandBadge.jsx';
 import { CATEGORIES } from '../lib/seed.js';
-import { QUICK_MERCHANT_CHIPS } from '../lib/brandLogos.js';
+import {
+  lookupLiveBrandLogo,
+  QUICK_MERCHANT_CHIPS,
+  resolveBrand,
+} from '../lib/brandLogos.js';
 import {
   formatInputDigits,
   formatRupiah,
@@ -131,6 +135,11 @@ export function TransactionSheet({
 
     if (brandId) payload.brandId = brandId;
     if (type === 'transfer') payload.toWalletId = toWalletId;
+
+    const resolved = resolveBrand({ ...payload });
+    if (!resolved.isRealLogo && payload.note) {
+      lookupLiveBrandLogo(payload.note);
+    }
 
     onSave(payload);
     onClose();

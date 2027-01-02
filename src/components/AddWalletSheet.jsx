@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckIcon, XIcon } from './Icons.jsx';
+import { WalletLogoBadge } from './BrandBadge.jsx';
 import { formatInputDigits, parseRupiahInput } from '../lib/format.js';
 
 export const WALLET_KINDS = ['Bank', 'Bank Digital', 'E-Wallet', 'Tunai'];
@@ -192,13 +193,10 @@ export function AddWalletSheet({ open, existingWallets, onClose, onAdd }) {
               Nama dompet atau bank
             </label>
             <div className="flex items-center gap-2.5">
-              <div
-                className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xs font-bold tracking-tight text-white"
-                style={{ backgroundColor: brand }}
-                aria-hidden="true"
-              >
-                {displayInitials}
-              </div>
+              <WalletLogoBadge
+                wallet={{ name, brand, initials: displayInitials }}
+                size="md"
+              />
               <input
                 ref={nameRef}
                 id="wallet-name-input"

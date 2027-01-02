@@ -1,7 +1,15 @@
 import { PlusIcon } from './Icons.jsx';
 import { BrandBadge } from './BrandBadge.jsx';
-import { resolveBrand } from '../lib/brandLogos.js';
 import { formatROI, formatRupiah, MASKED_AMOUNT } from '../lib/format.js';
+
+const ALLOCATION_COLORS = [
+  '#0F5C4A',
+  '#C69214',
+  '#005BAC',
+  '#5B3FD9',
+  '#0E7490',
+  '#C84B0F',
+];
 
 export function AssetMonitor({ assets, summary, hidden, onAddAsset, onEditAsset }) {
   const isPositive = summary.gain >= 0;
@@ -80,15 +88,15 @@ export function AssetMonitor({ assets, summary, hidden, onAddAsset, onEditAsset 
               >
                 {assets
                   .filter((a) => a.current > 0)
-                  .map((asset) => {
+                  .map((asset, idx) => {
                     const share = (asset.current / summary.totalCurrent) * 100;
-                    const brand = resolveBrand(asset);
                     return (
                       <div
                         key={asset.id}
                         style={{
                           width: `${Math.max(share, 3)}%`,
-                          backgroundColor: brand.bg === '#FFFFFF' ? '#0F5C4A' : brand.bg,
+                          backgroundColor:
+                            ALLOCATION_COLORS[idx % ALLOCATION_COLORS.length],
                         }}
                         className="h-full first:rounded-l-full last:rounded-r-full"
                       />

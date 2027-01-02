@@ -1,4 +1,4 @@
-import { BrandBadge } from './BrandBadge.jsx';
+import { BrandBadge, WalletLogoBadge } from './BrandBadge.jsx';
 import { formatSignedRupiah, MASKED_AMOUNT } from '../lib/format.js';
 
 export function TransactionRow({ tx, walletMap, hidden = false }) {
@@ -32,13 +32,10 @@ export function TransactionRow({ tx, walletMap, hidden = false }) {
           </p>
           <p className="text-[11px] text-muted truncate mt-0.5">{subCategory}</p>
           <div className="mt-1 flex items-center gap-1.5 min-w-0">
-            <span
-              className="w-3.5 h-3.5 rounded-[4px] shrink-0 inline-flex items-center justify-center text-[7px] font-extrabold text-white"
-              style={{ backgroundColor: fromWalletObj?.brand || '#0F5C4A' }}
-              aria-hidden="true"
-            >
-              {(fromWalletObj?.initials || fromName || 'D').slice(0, 2)}
-            </span>
+            <WalletLogoBadge
+              wallet={fromWalletObj || { id: tx.walletId, name: fromName }}
+              size="xs"
+            />
             <span className="text-[11px] font-medium text-muted truncate">
               {walletLabel}
             </span>
